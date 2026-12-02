@@ -73,6 +73,7 @@ jobs:
           CONFIG_TARGET_zte_zx279133_DEVICE_star_sg350h=y
           CONFIG_CCACHE=y
           CONFIG_PACKAGE_zerotier=n
+          CONFIG_KERNEL_XDP_SOCKETS=y
           CONFIG_PACKAGE_kmod-npu-tun=y
           CONFIG_PACKAGE_luci-app-easytier=y
           CONFIG_PACKAGE_unzip=y
@@ -102,6 +103,7 @@ jobs:
           grep -q '^CONFIG_PACKAGE_unzip=y$' .config
           grep -q '^CONFIG_PACKAGE_curl=y$' .config
           grep -q '^CONFIG_PACKAGE_kmod-npu-tun=y$' .config
+          grep -q '^CONFIG_KERNEL_XDP_SOCKETS=y$' .config
           grep -q '^CONFIG_PACKAGE_luci-app-ddns=y$' .config
           grep -q '^CONFIG_PACKAGE_ddns-scripts-dnspod=y$' .config
           grep -q '^CONFIG_PACKAGE_ddns-scripts-dnspod-v3=y$' .config
