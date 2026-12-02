@@ -1,4 +1,4 @@
-name: Build ZWRT (STAR SG350H)
+name: Build ZWRT (STAR SG350H + EasyTier)
 
 on:
   workflow_dispatch:
@@ -19,6 +19,12 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Add EasyTier packages
+        run: |
+          git clone --depth 1 https://github.com/EasyTier/luci-app-easytier.git package/easytier
+          test -f package/easytier/easytier/Makefile
+          test -f package/easytier/luci-app-easytier/Makefile
 
       - name: Install build dependencies
         run: |
@@ -57,10 +63,22 @@ jobs:
           CONFIG_TARGET_zte_zx279133=y
           CONFIG_TARGET_zte_zx279133_DEVICE_star_sg350h=y
           CONFIG_CCACHE=y
+          CONFIG_PACKAGE_zerotier=n
+          CONFIG_PACKAGE_kmod-npu-tun=y
+          CONFIG_PACKAGE_easytier=y
+          CONFIG_PACKAGE_luci-app-easytier=y
+          CONFIG_EASYTIER_INCLUDE_WEBCONSOLE=y
           EOF
           echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ccache" >> "$GITHUB_ENV"
           make defconfig
           grep -q '^CONFIG_TARGET_zte_zx279133_DEVICE_star_sg350h=y$' .config
+          grep -q '^CONFIG_PACKAGE_easytier=y$' .config
+          grep -q '^CONFIG_PACKAGE_luci-app-easytier=y$' .config
+          grep -q '^CONFIG_PACKAGE_kmod-npu-tun=y$' .config
+          if grep -q '^CONFIG_PACKAGE_zerotier=y$' .config; then
+            echo "ZeroTier must not be enabled" >&2
+            exit 1
+          fi
 
       - name: Download sources
         run: make download -j$(nproc)
