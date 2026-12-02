@@ -80,6 +80,16 @@ jobs:
           CONFIG_PACKAGE_luci-app-ddns=y
           CONFIG_PACKAGE_ddns-scripts=y
           CONFIG_PACKAGE_ddns-scripts-services=y
+          CONFIG_PACKAGE_ddns-scripts-dnspod=y
+          CONFIG_PACKAGE_ddns-scripts-dnspod-v3=y
+          CONFIG_PACKAGE_luci-app-zte-iptv=y
+          CONFIG_PACKAGE_luci-app-prism=y
+          CONFIG_PACKAGE_luci-app-flowproxy=y
+          CONFIG_PACKAGE_luci-app-fwupdate=y
+          CONFIG_PACKAGE_dae=y
+          CONFIG_PACKAGE_mcfast=y
+          CONFIG_PACKAGE_luci-app-lxc=n
+          CONFIG_PACKAGE_luci-theme-aerowrt=n
           EOF
           echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ccache" >> "$GITHUB_ENV"
           make defconfig
@@ -93,11 +103,17 @@ jobs:
           grep -q '^CONFIG_PACKAGE_curl=y$' .config
           grep -q '^CONFIG_PACKAGE_kmod-npu-tun=y$' .config
           grep -q '^CONFIG_PACKAGE_luci-app-ddns=y$' .config
-          grep -q '^CONFIG_PACKAGE_ddns-scripts-services=y$' .config
-          if grep -q '^CONFIG_PACKAGE_zerotier=y$' .config; then
-            echo "ZeroTier must not be enabled" >&2
-            exit 1
-          fi
+          grep -q '^CONFIG_PACKAGE_ddns-scripts-dnspod=y$' .config
+          grep -q '^CONFIG_PACKAGE_ddns-scripts-dnspod-v3=y$' .config
+          for p in luci-app-zte-iptv luci-app-prism luci-app-flowproxy luci-app-fwupdate dae mcfast; do
+            grep -q "^CONFIG_PACKAGE_$p=y$" .config || { echo "missing package: $p" >&2; exit 1; }
+          done
+          for p in luci-app-lxc luci-theme-aerowrt zerotier; do
+            if grep -q "^CONFIG_PACKAGE_$p=y$" .config; then
+              echo "excluded package must not be enabled: $p" >&2
+              exit 1
+            fi
+          done
 
       - name: Download sources
         run: make download -j$(nproc)
