@@ -23,6 +23,10 @@ jobs:
       - name: Add EasyTier packages
         run: |
           git clone --depth 1 https://github.com/EasyTier/luci-app-easytier.git package/easytier
+          sed -i 's/+kmod-tun/+kmod-npu-tun/g' \
+            package/easytier/easytier/Makefile \
+            package/easytier/easytier-noweb/Makefile \
+            package/easytier/luci-app-easytier/Makefile
           test -f package/easytier/easytier/Makefile
           test -f package/easytier/luci-app-easytier/Makefile
 
