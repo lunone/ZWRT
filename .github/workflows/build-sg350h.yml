@@ -73,7 +73,6 @@ jobs:
           CONFIG_TARGET_zte_zx279133_DEVICE_star_sg350h=y
           CONFIG_CCACHE=y
           CONFIG_PACKAGE_zerotier=n
-          CONFIG_KERNEL_XDP_SOCKETS=y
           CONFIG_PACKAGE_kmod-npu-tun=y
           CONFIG_PACKAGE_luci-app-easytier=y
           CONFIG_PACKAGE_unzip=y
@@ -83,12 +82,12 @@ jobs:
           CONFIG_PACKAGE_ddns-scripts-services=y
           CONFIG_PACKAGE_ddns-scripts-dnspod=y
           CONFIG_PACKAGE_ddns-scripts-dnspod-v3=y
-          CONFIG_PACKAGE_luci-app-zte-iptv=y
-          CONFIG_PACKAGE_luci-app-prism=y
-          CONFIG_PACKAGE_luci-app-flowproxy=y
-          CONFIG_PACKAGE_luci-app-fwupdate=y
-          CONFIG_PACKAGE_dae=y
-          CONFIG_PACKAGE_mcfast=y
+          CONFIG_PACKAGE_luci-app-zte-iptv=n
+          CONFIG_PACKAGE_luci-app-prism=n
+          CONFIG_PACKAGE_luci-app-flowproxy=n
+          CONFIG_PACKAGE_luci-app-fwupdate=n
+          CONFIG_PACKAGE_dae=n
+          CONFIG_PACKAGE_mcfast=n
           CONFIG_PACKAGE_luci-app-lxc=n
           CONFIG_PACKAGE_luci-theme-aerowrt=n
           EOF
@@ -103,14 +102,10 @@ jobs:
           grep -q '^CONFIG_PACKAGE_unzip=y$' .config
           grep -q '^CONFIG_PACKAGE_curl=y$' .config
           grep -q '^CONFIG_PACKAGE_kmod-npu-tun=y$' .config
-          grep -q '^CONFIG_KERNEL_XDP_SOCKETS=y$' .config
           grep -q '^CONFIG_PACKAGE_luci-app-ddns=y$' .config
           grep -q '^CONFIG_PACKAGE_ddns-scripts-dnspod=y$' .config
           grep -q '^CONFIG_PACKAGE_ddns-scripts-dnspod-v3=y$' .config
-          for p in luci-app-zte-iptv luci-app-prism luci-app-flowproxy luci-app-fwupdate dae mcfast; do
-            grep -q "^CONFIG_PACKAGE_$p=y$" .config || { echo "missing package: $p" >&2; exit 1; }
-          done
-          for p in luci-app-lxc luci-theme-aerowrt zerotier; do
+          for p in luci-app-zte-iptv luci-app-prism luci-app-flowproxy luci-app-fwupdate dae mcfast luci-app-lxc luci-theme-aerowrt zerotier; do
             if grep -q "^CONFIG_PACKAGE_$p=y$" .config; then
               echo "excluded package must not be enabled: $p" >&2
               exit 1
