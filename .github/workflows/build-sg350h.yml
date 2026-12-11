@@ -17,8 +17,11 @@ jobs:
     timeout-minutes: 360
 
     steps:
-      - name: Checkout repository
+      - name: Checkout upstream source (fxfall/ZWRT@master)
         uses: actions/checkout@v4
+        with:
+          repository: fxfall/ZWRT
+          ref: master
 
       - name: Add EasyTier packages
         run: |
