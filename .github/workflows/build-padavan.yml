@@ -1,0 +1,80 @@
+name: build Padavan (hanwckf 3.4 E8820V2)
+
+permissions:
+  contents: write
+
+on:
+  workflow_dispatch:
+
+env:
+  CMAKE_POLICY_VERSION_MINIMUM: '3.5'
+  FIRMWARE_AUTHOR: hanwckf
+  FIRMWARE_URL: https://github.com/hanwckf/rt-n56u.git
+  FIRMWARE_BRANCH: master
+  FIRMWARE_TARGET: E8820V2
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout build scripts
+        uses: actions/checkout@v4
+        with:
+          path: build-scripts
+
+      - name: Prepare environment
+        run: |
+          sudo apt-get update && sudo apt-get install -y unzip libtool-bin curl cmake gperf gawk flex bison nano xxd \
+            fakeroot kmod cpio bc zip git python3-docutils gettext automake autopoint \
+            texinfo build-essential help2man pkg-config zlib1g-dev libgmp3-dev liblzo2-dev \
+            libmpc-dev libmpfr-dev libncurses5-dev libltdl-dev wget libc-dev-bin liblzma-dev
+          echo "TRUNK_DIR=${{ github.workspace }}/padavan/trunk" >> $GITHUB_ENV
+          echo "Compilation_time=$(TZ='Asia/Shanghai' date +%Y%m%d)-diag" >> $GITHUB_ENV
+
+      - name: Download sources and toolchain
+        run: |
+          git clone -b "$FIRMWARE_BRANCH" --depth=1 "$FIRMWARE_URL" padavan
+          cd padavan/toolchain-mipsel
+          sh dl_toolchain.sh
+
+      - name: Customize config
+        run: |
+          cd ${{ env.TRUNK_DIR }}
+          SCRIPTS="$GITHUB_WORKSPACE/build-scripts/padavan"
+          cp "$SCRIPTS/patch_config_template.py" ./
+          python3 patch_config_template.py "configs/templates/${FIRMWARE_TARGET}.config"
+          grep -E '^CONFIG_FIRMWARE_(INCLUDE_DROPBEAR|INCLUDE_OPENSSH|ENABLE_IPV6|ENABLE_USB)=' "configs/templates/${FIRMWARE_TARGET}.config"
+          find tools/mksquashfs_xz/squashfs-4.3 -name '*.c' -exec sed -i -E 's/void ([A-Za-z_][A-Za-z0-9_]*handler)\(\)/void \1(int sig)/g' {} +
+          grep -rnE 'void [A-Za-z_][A-Za-z0-9_]*handler\(' tools/mksquashfs_xz/squashfs-4.3 --include='*.c'
+          cp "$SCRIPTS/swap_icons.py" ./
+          python3 swap_icons.py user/www/n56u_ribbon_fixed/index.asp
+          cp "$SCRIPTS/strip_fw_steps.py" ./
+          python3 strip_fw_steps.py user/www/n56u_ribbon_fixed/Advanced_FirmwareUpgrade_Content.asp
+          cp "$SCRIPTS/disable_wifi_default.py" ./
+          python3 disable_wifi_default.py user/shared/defaults.c
+          cp "$SCRIPTS/disable_dropbear_zlib.py" ./
+          python3 disable_dropbear_zlib.py user/dropbear/Makefile
+          cp "$SCRIPTS/fix_dropbear_cross_compile.py" ./
+          python3 fix_dropbear_cross_compile.py user/dropbear/Makefile
+
+      - name: Start build firmware
+        run: |
+          cd ${{ env.TRUNK_DIR }}
+          fakeroot ./build_firmware_modify "$FIRMWARE_TARGET"
+          mkdir -p firmwares
+          sudo mv images/*.trx "firmwares/$FIRMWARE_AUTHOR-$FIRMWARE_TARGET-3.4-${{ env.Compilation_time }}.trx"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hanwckf-E8820V2-3.4
+          path: ${{ env.TRUNK_DIR }}/firmwares/*.trx
+
+      - name: Publish release
+        uses: ncipollo/release-action@v1
+        with:
+          commit: master
+          tag: hanwckf-3.4-${{ env.Compilation_time }}
+          artifacts: ${{ env.TRUNK_DIR }}/firmwares/*.trx
+          allowUpdates: true
+          omitBodyDuringUpdate: true
