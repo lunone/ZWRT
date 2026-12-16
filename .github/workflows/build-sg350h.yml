@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: zwrt-sg350h
@@ -147,10 +147,27 @@ jobs:
             exit 1
           fi
 
-      - name: Upload sysupgrade image
-        uses: actions/upload-artifact@v4
-        with:
-          name: zwrt-sg350h-sysupgrade
-          path: bin/targets/zte/zx279133/*sysupgrade.bin
-          if-no-files-found: error
-          retention-days: 3
+      - name: Prepare direct-download asset
+        id: asset
+        run: |
+          set -e
+          SRC=$(ls bin/targets/zte/zx279133/*sysupgrade.bin | head -n1)
+          test -n "$SRC"
+          DATE=$(TZ=Asia/Shanghai date +%Y%m%d)
+          NAME="zwrt-sg350h-squashfs-sysupgrade-${DATE}.bin"
+          cp "$SRC" "$NAME"
+          ls -lh "$NAME"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "date=$DATE" >> "$GITHUB_OUTPUT"
+
+      - name: Publish .bin as release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          TAG="zwrt-sg350h-${{ steps.asset.outputs.date }}-${GITHUB_RUN_ID}"
+          gh release create "$TAG" "${{ steps.asset.outputs.name }}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "ZWRT SG350H ${{ steps.asset.outputs.date }}" \
+            --notes "Automated SG350H build from fxfall/ZWRT@master. Direct download: ${{ steps.asset.outputs.name }}"
+          echo "Release: https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
