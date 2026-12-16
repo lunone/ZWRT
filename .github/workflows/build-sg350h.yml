@@ -110,8 +110,13 @@ jobs:
           grep -q '^CONFIG_PACKAGE_luci-app-ddns=y$' .config
           grep -q '^CONFIG_PACKAGE_ddns-scripts-dnspod=y$' .config
           grep -q '^CONFIG_PACKAGE_ddns-scripts-dnspod-v3=y$' .config
+          echo "=== newly enabled packages in .config ===" >&2
+          grep -E '^CONFIG_PACKAGE_(luci-app-zte-iptv|zte-iptv-omcproxy|zte-iptv-msd|luci-app-prism|luci-app-flowproxy|dae|mcfast)[ =>]' .config >&2 || true
           for p in luci-app-zte-iptv zte-iptv-omcproxy zte-iptv-msd luci-app-prism luci-app-flowproxy dae mcfast; do
-            grep -q "^CONFIG_PACKAGE_$p=y$" .config
+            if ! grep -q "^CONFIG_PACKAGE_$p=y$" .config; then
+              echo "required package not selected after defconfig: $p" >&2
+              exit 1
+            fi
           done
           for p in luci-app-fwupdate luci-app-lxc luci-theme-aerowrt zerotier; do
             if grep -q "^CONFIG_PACKAGE_$p=y$" .config; then
