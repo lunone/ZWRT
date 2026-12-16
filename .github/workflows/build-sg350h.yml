@@ -97,6 +97,9 @@ jobs:
           CONFIG_PACKAGE_luci-theme-aerowrt=n
           EOF
           echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ccache" >> "$GITHUB_ENV"
+          # dae requires KERNEL_XDP_SOCKETS; upstream ships XDP built-in (=y),
+          # which hides the symbol. Switch it to a module so dae is selectable.
+          sed -i 's/^CONFIG_XDP_SOCKETS=y$/CONFIG_XDP_SOCKETS=m/' target/linux/zte/zx279133/config-7.3
           make defconfig
           grep -q '^CONFIG_TARGET_zte_zx279133_DEVICE_star_sg350h=y$' .config
           grep -q '^CONFIG_PACKAGE_luci-app-easytier=y$' .config
@@ -110,18 +113,6 @@ jobs:
           grep -q '^CONFIG_PACKAGE_luci-app-ddns=y$' .config
           grep -q '^CONFIG_PACKAGE_ddns-scripts-dnspod=y$' .config
           grep -q '^CONFIG_PACKAGE_ddns-scripts-dnspod-v3=y$' .config
-          echo "=== newly enabled packages in .config ===" >&2
-          grep -E '^CONFIG_PACKAGE_(luci-app-zte-iptv|zte-iptv-omcproxy|zte-iptv-msd|luci-app-prism|luci-app-flowproxy|dae|mcfast)[ =>]' .config >&2 || true
-          echo "=== dae diagnostics ===" >&2
-          grep -n -A5 -B2 'config PACKAGE_dae$' tmp/.config-package.in | head -20 >&2 || true
-          grep -E 'HAS_BPF_TOOLCHAIN|NEED_BPF_TOOLCHAIN|BPF_TOOLCHAIN_NONE' .config >&2 | head -20 || true
-          echo "--- arch symbols ---" >&2
-          grep -E '^CONFIG_(aarch64|arm|mips|x86_64|riscv64|ARCH)=' .config >&2 | head -20 || true
-          grep -E 'aarch64|CONFIG_ARCH_64BIT' .config >&2 | head -10 || true
-          echo "--- go arch in make ---" >&2
-          make -s print-config 2>/dev/null | grep -iE 'GO_ARCH|ARCH' | head -10 || true
-          echo "--- dae selectable test ---" >&2
-          grep -n -A12 'config PACKAGE_dae$' tmp/.config-package.in | head -15 >&2 || true
           for p in luci-app-zte-iptv zte-iptv-omcproxy zte-iptv-msd luci-app-prism luci-app-flowproxy dae mcfast; do
             if ! grep -q "^CONFIG_PACKAGE_$p=y$" .config; then
               echo "required package not selected after defconfig: $p" >&2
