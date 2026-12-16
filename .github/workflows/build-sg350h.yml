@@ -114,8 +114,14 @@ jobs:
           grep -E '^CONFIG_PACKAGE_(luci-app-zte-iptv|zte-iptv-omcproxy|zte-iptv-msd|luci-app-prism|luci-app-flowproxy|dae|mcfast)[ =>]' .config >&2 || true
           echo "=== dae diagnostics ===" >&2
           grep -n -A5 -B2 'config PACKAGE_dae$' tmp/.config-package.in | head -20 >&2 || true
-          grep -E 'HAS_BPF_TOOLCHAIN|NEED_BPF_TOOLCHAIN|BPF_TOOLCHAIN_NONE|GO_ARCH' .config >&2 | head -20 || true
-          ls -la feeds/packages/lang/golang/golang-package.mk >&2 || true
+          grep -E 'HAS_BPF_TOOLCHAIN|NEED_BPF_TOOLCHAIN|BPF_TOOLCHAIN_NONE' .config >&2 | head -20 || true
+          echo "--- arch symbols ---" >&2
+          grep -E '^CONFIG_(aarch64|arm|mips|x86_64|riscv64|ARCH)=' .config >&2 | head -20 || true
+          grep -E 'aarch64|CONFIG_ARCH_64BIT' .config >&2 | head -10 || true
+          echo "--- go arch in make ---" >&2
+          make -s print-config 2>/dev/null | grep -iE 'GO_ARCH|ARCH' | head -10 || true
+          echo "--- dae selectable test ---" >&2
+          grep -n -A12 'config PACKAGE_dae$' tmp/.config-package.in | head -15 >&2 || true
           for p in luci-app-zte-iptv zte-iptv-omcproxy zte-iptv-msd luci-app-prism luci-app-flowproxy dae mcfast; do
             if ! grep -q "^CONFIG_PACKAGE_$p=y$" .config; then
               echo "required package not selected after defconfig: $p" >&2
