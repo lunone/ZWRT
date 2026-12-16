@@ -33,6 +33,16 @@ jobs:
           test -f package/easytier/easytier/Makefile
           test -f package/easytier/luci-app-easytier/Makefile
 
+      - name: Patch dae optional dependency
+        run: |
+          # dae pulls in kmod-xdp-sockets-diag, whose @KERNEL_XDP_SOCKETS
+          # hidden dep is unavailable on this aarch64 target (XDP built-in),
+          # making dae unselectable. That kmod is only an ss diagnostic helper,
+          # not needed at runtime, so drop just that dependency.
+          sed -i 's/ +kmod-xdp-sockets-diag//' package/network/services/dae/Makefile
+          grep -q '+kmod-sched-bpf' package/network/services/dae/Makefile
+          ! grep -q 'kmod-xdp-sockets-diag' package/network/services/dae/Makefile
+
       - name: Install build dependencies
         run: |
           sudo apt-get update -y
@@ -97,9 +107,6 @@ jobs:
           CONFIG_PACKAGE_luci-theme-aerowrt=n
           EOF
           echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ccache" >> "$GITHUB_ENV"
-          # dae requires KERNEL_XDP_SOCKETS; upstream ships XDP built-in (=y),
-          # which hides the symbol. Switch it to a module so dae is selectable.
-          sed -i 's/^CONFIG_XDP_SOCKETS=y$/CONFIG_XDP_SOCKETS=m/' target/linux/zte/zx279133/config-7.3
           make defconfig
           grep -q '^CONFIG_TARGET_zte_zx279133_DEVICE_star_sg350h=y$' .config
           grep -q '^CONFIG_PACKAGE_luci-app-easytier=y$' .config
