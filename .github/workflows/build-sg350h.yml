@@ -112,6 +112,10 @@ jobs:
           grep -q '^CONFIG_PACKAGE_ddns-scripts-dnspod-v3=y$' .config
           echo "=== newly enabled packages in .config ===" >&2
           grep -E '^CONFIG_PACKAGE_(luci-app-zte-iptv|zte-iptv-omcproxy|zte-iptv-msd|luci-app-prism|luci-app-flowproxy|dae|mcfast)[ =>]' .config >&2 || true
+          echo "=== dae diagnostics ===" >&2
+          grep -n -A5 -B2 'config PACKAGE_dae$' tmp/.config-package.in | head -20 >&2 || true
+          grep -E 'HAS_BPF_TOOLCHAIN|NEED_BPF_TOOLCHAIN|BPF_TOOLCHAIN_NONE|GO_ARCH' .config >&2 | head -20 || true
+          ls -la feeds/packages/lang/golang/golang-package.mk >&2 || true
           for p in luci-app-zte-iptv zte-iptv-omcproxy zte-iptv-msd luci-app-prism luci-app-flowproxy dae mcfast; do
             if ! grep -q "^CONFIG_PACKAGE_$p=y$" .config; then
               echo "required package not selected after defconfig: $p" >&2
